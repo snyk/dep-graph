@@ -15,6 +15,10 @@ type (
 		Pkgs          []Pkg      `json:"pkgs"`
 		Graph         Graph      `json:"graph"`
 
+		// SyntheticRoot reports whether the root node is an artificial node standing for the scanned project
+		// rather than a real package, such as an SBOM's subject component. Nil means the producer didn't say.
+		SyntheticRoot *bool `json:"syntheticRoot,omitempty"`
+
 		rootPkg  *Pkg             `json:"-"`
 		rootNode *Node            `json:"-"`
 		pkgIdx   map[string]*Pkg  `json:"-"`

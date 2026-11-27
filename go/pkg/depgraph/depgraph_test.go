@@ -39,6 +39,58 @@ func TestUnmarshalJSON(t *testing.T) {
 	assert.Equal(t, []Dependency{}, depgraph.Graph.Nodes[2].Deps)
 }
 
+const (
+	minimalDepGraph                     = `{"schemaVersion":"1.3.0","pkgManager":{"name":"npm"},"pkgs":[{"id":"app@1.0.0","info":{"name":"app","version":"1.0.0"}}],"graph":{"rootNodeId":"root-node","nodes":[{"nodeId":"root-node","pkgId":"app@1.0.0","deps":[]}]}}`
+	minimalDepGraphWithSyntheticRoot    = `{"schemaVersion":"1.3.0","pkgManager":{"name":"npm"},"pkgs":[{"id":"app@1.0.0","info":{"name":"app","version":"1.0.0"}}],"graph":{"rootNodeId":"root-node","nodes":[{"nodeId":"root-node","pkgId":"app@1.0.0","deps":[]}]},"syntheticRoot":true}`
+	minimalDepGraphWithoutSyntheticRoot = `{"schemaVersion":"1.3.0","pkgManager":{"name":"npm"},"pkgs":[{"id":"app@1.0.0","info":{"name":"app","version":"1.0.0"}}],"graph":{"rootNodeId":"root-node","nodes":[{"nodeId":"root-node","pkgId":"app@1.0.0","deps":[]}]},"syntheticRoot":false}`
+)
+
+func TestUnmarshalJSON_SyntheticRoot(t *testing.T) {
+	tcs := map[string]struct {
+		input    string
+		expected *bool
+	}{
+		"absent is nil": {input: minimalDepGraph, expected: nil},
+		"true is kept":  {input: minimalDepGraphWithSyntheticRoot, expected: boolPtr(true)},
+		"false is kept": {input: minimalDepGraphWithoutSyntheticRoot, expected: boolPtr(false)},
+	}
+	for name, tc := range tcs {
+		t.Run(name, func(t *testing.T) {
+			depGraph, err := UnmarshalJSON([]byte(tc.input))
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.expected, depGraph.SyntheticRoot)
+		})
+	}
+}
+
+func TestMarshalJSON_SyntheticRoot(t *testing.T) {
+	tcs := map[string]struct {
+		syntheticRoot *bool
+		expected      string
+	}{
+		"nil is omitted":   {syntheticRoot: nil, expected: minimalDepGraph},
+		"true is written":  {syntheticRoot: boolPtr(true), expected: minimalDepGraphWithSyntheticRoot},
+		"false is written": {syntheticRoot: boolPtr(false), expected: minimalDepGraphWithoutSyntheticRoot},
+	}
+	for name, tc := range tcs {
+		t.Run(name, func(t *testing.T) {
+			depGraph, err := UnmarshalJSON([]byte(minimalDepGraph))
+			require.NoError(t, err)
+			depGraph.SyntheticRoot = tc.syntheticRoot
+
+			data, err := depGraph.MarshalJSON()
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.expected, string(data))
+		})
+	}
+}
+
+func boolPtr(b bool) *bool {
+	return &b
+}
+
 func TestNewDepGraph(t *testing.T) {
 	depGraph := New()
 	assert.NotNil(t, depGraph.Pkgs)
