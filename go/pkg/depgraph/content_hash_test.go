@@ -136,6 +136,15 @@ func TestContentHash_WrongNodesOrderAAndB_DifferentHash(t *testing.T) {
 	assert.NotEqual(t, a.ContentHash(), b.ContentHash(), "graphs that differ by which branch reaches d vs e must have different hashes")
 }
 
+func TestContentHash_IgnoresSyntheticRoot(t *testing.T) {
+	absent := mustParseContentHash(t, []byte(minimalDepGraph))
+	synthetic := mustParseContentHash(t, []byte(minimalDepGraphWithSyntheticRoot))
+	notSynthetic := mustParseContentHash(t, []byte(minimalDepGraphWithoutSyntheticRoot))
+
+	assert.Equal(t, absent.ContentHash(), synthetic.ContentHash(), "syntheticRoot must not change the content hash")
+	assert.Equal(t, absent.ContentHash(), notSynthetic.ContentHash(), "syntheticRoot must not change the content hash")
+}
+
 func TestContentHash_EmptyGraph_ReturnsNonNil(t *testing.T) {
 	dg := New()
 	require.NoError(t, dg.BuildGraph())
