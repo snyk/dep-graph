@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.2.0",
+  "pkgManager": {
+    "name": "npm"
+  },
+  "pkgs": [
+    {
+      "id": "my-app@1.0.0",
+      "info": {
+        "name": "my-app",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "id": "lodash@3.10.1",
+      "info": {
+        "name": "lodash",
+        "version": "3.10.1"
+      }
+    }
+  ],
+  "graph": {
+    "rootNodeId": "root-node",
+    "nodes": [
+      {
+        "nodeId": "root-node",
+        "pkgId": "my-app@1.0.0",
+        "deps": [
+          {
+            "nodeId": "lodash@3.10.1"
+          }
+        ]
+      },
+      {
+        "nodeId": "lodash@3.10.1",
+        "pkgId": "lodash@3.10.1",
+        "deps": [],
+        "info": {
+          "labels": {
+            "scope": "prod",
+            "alias": "lodash-legacy=>lodash@3.10.1"
+          }
+        }
+      }
+    ]
+  }
+}
