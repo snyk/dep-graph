@@ -3,9 +3,11 @@ import * as path from 'path';
 
 import * as depGraphLib from '../../src';
 
-// The Go library rejects these same files (go/pkg/depgraph/labels_test.go),
-// because its NodeInfo.Labels is map[string]string. Reading the Go testdata
-// keeps both sides parsing identical bytes.
+// Label values are strings in the schema, but createFromJSON doesn't check
+// them, so clients have stored numbers and objects. The Go library reads these
+// same files (go/pkg/depgraph/labels_test.go) and keeps such values apart from
+// strings in ContentHash, as equals() does here. Reading the Go testdata keeps
+// both sides parsing identical bytes.
 const goLabelFixtures = path.join(
   __dirname,
   '../../go/pkg/depgraph/testdata/labels',

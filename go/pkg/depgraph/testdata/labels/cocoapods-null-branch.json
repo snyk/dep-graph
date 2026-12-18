@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.2.0",
+  "pkgManager": {
+    "name": "cocoapods"
+  },
+  "pkgs": [
+    {
+      "id": "my-app@0.0.0",
+      "info": {
+        "name": "my-app",
+        "version": "0.0.0"
+      }
+    },
+    {
+      "id": "AFNetworking@4.0.1",
+      "info": {
+        "name": "AFNetworking",
+        "version": "4.0.1"
+      }
+    }
+  ],
+  "graph": {
+    "rootNodeId": "root-node",
+    "nodes": [
+      {
+        "nodeId": "root-node",
+        "pkgId": "my-app@0.0.0",
+        "deps": [
+          {
+            "nodeId": "AFNetworking@4.0.1"
+          }
+        ]
+      },
+      {
+        "nodeId": "AFNetworking@4.0.1",
+        "pkgId": "AFNetworking@4.0.1",
+        "deps": [],
+        "info": {
+          "labels": {
+            "externalSourceGit": "https://github.com/AFNetworking/AFNetworking.git",
+            "externalSourceBranch": null
+          }
+        }
+      }
+    ]
+  }
+}
