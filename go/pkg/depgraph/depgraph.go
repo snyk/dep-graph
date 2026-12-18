@@ -68,6 +68,11 @@ type (
 	NodeInfo struct {
 		VersionProvenance *VersionProvenance `json:"versionProvenance,omitempty"`
 		Labels            map[string]string  `json:"labels,omitempty"`
+
+		// nonStringLabels maps the labels whose decoded JSON value was not a
+		// string or null to that value's canonical JSON, which is also what
+		// Labels holds for them.
+		nonStringLabels map[string]string
 	}
 
 	Dependency struct {
@@ -96,11 +101,15 @@ func New() *DepGraph {
 
 func UnmarshalJSON(data []byte) (*DepGraph, error) {
 	dg := new(DepGraph)
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-
-	if err := dec.Decode(&dg); err != nil {
-		return nil, fmt.Errorf("could not decode DepGraph: %w", err)
+	if err := decodeStrict(data, &dg); err != nil {
+		// The TS library doesn't check label value types, so stored graphs can
+		// hold numbers or objects as labels. Only then is the graph decoded a
+		// second time, accepting any label value; if that fails too, the first
+		// error stands.
+		var retryErr error
+		if dg, retryErr = decodeWithAnyLabelValues(data); retryErr != nil {
+			return nil, fmt.Errorf("could not decode DepGraph: %w", err)
+		}
 	}
 
 	if err := dg.BuildGraph(); err != nil {
@@ -111,11 +120,23 @@ func UnmarshalJSON(data []byte) (*DepGraph, error) {
 }
 
 func (dg *DepGraph) MarshalJSON() ([]byte, error) {
-	data, err := json.Marshal(*dg)
+	var v any = *dg
+	if dg.hasNonStringLabels() {
+		v = dg.withRawLabelValues()
+	}
+	data, err := json.Marshal(v)
 	if err != nil {
 		return nil, fmt.Errorf("could not encode DepGraph: %w", err)
 	}
 	return data, nil
+}
+
+// decodeStrict decodes JSON the way dep-graphs are read: unknown fields are an
+// error.
+func decodeStrict(data []byte, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	return dec.Decode(v)
 }
 
 func (dg *DepGraph) GetRootPkg() *Pkg {
@@ -378,6 +399,12 @@ func cycleMarker(dep *Node) []byte {
 	return buf.Bytes()
 }
 
+// nonStringLabelMarker precedes a non-string label value in the content hash.
+// Strings decoded from JSON are valid UTF-8, which never contains 0xFF, so no
+// string label can hash like a number or object, and string labels hash as
+// they did before non-string values were accepted.
+const nonStringLabelMarker = 0xFF
+
 func writeNodeFields(node *Node, w *bytes.Buffer) {
 	if node.pkg == nil {
 		return
@@ -412,6 +439,9 @@ func writeNodeFields(node *Node, w *bytes.Buffer) {
 			for _, k := range keys {
 				w.WriteString(k)
 				w.WriteByte(0)
+				if node.Info.isNonStringLabel(k) {
+					w.WriteByte(nonStringLabelMarker)
+				}
 				w.WriteString(node.Info.Labels[k])
 				w.WriteByte(0)
 			}
